@@ -55,21 +55,21 @@ if(MSVC)
 	list(APPEND GSM_SOURCE_FILES gsm.def)
 endif(MSVC)
 
+include(GNUInstallDirs)
+
 if(ENABLE_STATIC)
 	add_library(gsm STATIC ${GSM_SOURCE_FILES})
 else()
 	add_library(gsm SHARED ${GSM_SOURCE_FILES})
 	if(MSVC)
-		if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-			install(FILES ${CMAKE_CURRENT_BINARY_DIR}/Debug/gsm.pdb
-				DESTINATION bin
+		if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+			install(FILES $<TARGET_PDB_FILE:gsm>
+				DESTINATION ${CMAKE_INSTALL_BINDIR}
 				PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 			)
 		endif()
 	endif()
 endif()
-
-include(GNUInstallDirs)
 
 target_compile_options(gsm PRIVATE "-w")
 
