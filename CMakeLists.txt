@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2014  Belledonne Communications, Grenoble France
+# Copyright (C) 2014-2023  Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -24,12 +24,7 @@ cmake_minimum_required(VERSION 3.1)
 project(GSM C)
 
 
-option(ENABLE_STATIC "Build static library (default is shared library)." OFF)
-
-
-include_directories(
-	inc/
-)
+set(EXPORT_TARGETS_NAME "GSM")
 
 set(GSM_SOURCE_FILES
 	src/add.c
@@ -57,26 +52,28 @@ endif(MSVC)
 
 include(GNUInstallDirs)
 
-if(ENABLE_STATIC)
-	add_library(gsm STATIC ${GSM_SOURCE_FILES})
-else()
-	add_library(gsm SHARED ${GSM_SOURCE_FILES})
-	if(MSVC)
-		if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-			install(FILES $<TARGET_PDB_FILE:gsm>
-				DESTINATION ${CMAKE_INSTALL_BINDIR}
-				PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-			)
-		endif()
+add_library(gsm ${GSM_SOURCE_FILES})
+target_compile_options(gsm PRIVATE "-w")
+target_include_directories(gsm INTERFACE
+	$<INSTALL_INTERFACE:include>
+	$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/inc>
+	PRIVATE $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/inc>
+)
+
+if(BUILD_SHARED_LIBS AND MSVC)
+	if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+		install(FILES $<TARGET_PDB_FILE:gsm>
+			DESTINATION ${CMAKE_INSTALL_BINDIR}
+			PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+		)
 	endif()
 endif()
 
-target_compile_options(gsm PRIVATE "-w")
-
-install(TARGETS gsm
+install(TARGETS gsm EXPORT ${EXPORT_TARGETS_NAME}Targets
 	RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 	LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 	ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+	FRAMEWORK DESTINATION Frameworks
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 )
 
@@ -86,4 +83,9 @@ file(GLOB HEADER_FILES "inc/gsm.h")
 install(FILES ${HEADER_FILES}
 	DESTINATION include/gsm
 	PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ
+)
+
+install(EXPORT ${EXPORT_TARGETS_NAME}Targets
+	FILE "${EXPORT_TARGETS_NAME}Targets.cmake"
+	DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/cmake"
 )
